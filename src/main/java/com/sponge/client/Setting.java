@@ -42,6 +42,11 @@ public final class Setting<T> {
     public double min() { return min; }
     public double max() { return max; }
     public List<String> choices() { return choices; }
+
+    @SuppressWarnings("unchecked")
+    public void choose(String choice) {
+        if (type == Type.CHOICE && choices.contains(choice)) value = (T) choice;
+    }
     public void reset() { value = defaultValue; }
 
     /** Position of a numeric value between min and max, 0 to 1. */
