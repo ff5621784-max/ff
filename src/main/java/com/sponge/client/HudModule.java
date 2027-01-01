@@ -18,7 +18,12 @@ public class HudModule extends Module {
 
     public HudModule(String name, String description, boolean on, double x, double y,
                      Function<MinecraftClient, List<String>> lines) {
-        super(name, Category.HUD, description, on);
+        this(name, Category.HUD, description, on, x, y, lines);
+    }
+
+    public HudModule(String name, Category category, String description, boolean on, double x, double y,
+                     Function<MinecraftClient, List<String>> lines) {
+        super(name, category, description, on);
         this.x = this.defaultX = x;
         this.y = this.defaultY = y;
         this.lines = lines;

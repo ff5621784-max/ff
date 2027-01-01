@@ -5,6 +5,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.client.network.PlayerListEntry;
@@ -28,7 +29,7 @@ public final class Modules {
                 c -> List.of("SPIRAL CLIENT")));
         m.register(new HudModule("Module List", "Lists your enabled non-HUD modules.", true, 1, 0,
                 c -> SpongeClient.MODULES.all().stream()
-                        .filter(x -> x.enabled() && x.category() != Category.HUD)
+                        .filter(x -> x.enabled() && !(x instanceof HudModule))
                         .map(Module::name)
                         .sorted(Comparator.comparingInt(String::length).reversed())
                         .toList()));
@@ -98,6 +99,29 @@ public final class Modules {
             return List.of("RAM " + (r.totalMemory() - r.freeMemory()) / 1048576 + " / " + r.maxMemory() / 1048576 + " MB");
         }));
 
+        // PvP: information only, nothing here aims, clicks or attacks.
+        m.register(new HudModule("Attack Cooldown", Category.PVP, "How charged your next hit is.", false, 0.5, 0.62, c -> {
+            int percent = Math.round(c.player.getAttackCooldownProgress(0) * 100);
+            return List.of(percent >= 100 ? "Attack READY" : "Attack " + percent + "%");
+        }));
+        m.register(new HudModule("PvP Items", Category.PVP, "Counts your pearls, gapples, crystals and arrows.", false, 1, 0.25, c -> List.of(
+                "Pearls " + count(c, Items.ENDER_PEARL),
+                "Gapples " + (count(c, Items.GOLDEN_APPLE) + count(c, Items.ENCHANTED_GOLDEN_APPLE)),
+                "Crystals " + count(c, Items.END_CRYSTAL),
+                "Arrows " + count(c, Items.ARROW))));
+        m.register(new HudModule("Cooldowns", Category.PVP, "Shows pearl and shield cooldowns.", false, 0.5, 0.68, c -> {
+            List<String> text = new ArrayList<>();
+            float pearl = c.player.getItemCooldownManager().getCooldownProgress(new ItemStack(Items.ENDER_PEARL), 0);
+            float shield = c.player.getItemCooldownManager().getCooldownProgress(new ItemStack(Items.SHIELD), 0);
+            if (pearl > 0) text.add("Pearl " + Math.round(pearl * 100) + "%");
+            if (shield > 0) text.add("Shield " + Math.round(shield * 100) + "%");
+            return text;
+        }));
+        m.register(new HudModule("Low Health", Category.PVP, "Warns when you are under four hearts.", false, 0.5, 0.38, c -> {
+            float health = c.player.getHealth() + c.player.getAbsorptionAmount();
+            return health <= 8 ? List.of(String.format("LOW HEALTH %.1f hearts", health / 2)) : List.of();
+        }));
+
         // Visuals
         m.register(new Fullbright());
         m.register(new Trails());
@@ -112,6 +136,15 @@ public final class Modules {
         m.register(new AutoWalk());
         m.register(new Sprint());
         m.register(new Zoom());
+    }
+
+    private static int count(MinecraftClient c, Item item) {
+        int total = 0;
+        for (int i = 0; i < c.player.getInventory().size(); i++) {
+            ItemStack stack = c.player.getInventory().getStack(i);
+            if (stack.isOf(item)) total += stack.getCount();
+        }
+        return total;
     }
 
     private static ParticleEffect dust(Setting<String> colour) {
