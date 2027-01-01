@@ -51,7 +51,7 @@ public class HudModule extends Module {
         height = text.size() * rowHeight + 4;
         int left = left(context.getScaledWindowWidth());
         int top = top(context.getScaledWindowHeight());
-        context.fill(left, top, left + width, top + height, Theme.panel());
+        Theme.glass(context, left, top, left + width, top + height);
         context.fill(left, top, left + 2, top + height, Theme.accent());
         for (int i = 0; i < text.size(); i++) {
             int textY = top + 3 + i * rowHeight + (rowHeight - 10) / 2;

@@ -31,7 +31,7 @@ public final class Config {
     private Config() {}
 
     private static Path file() {
-        return FabricLoader.getInstance().getConfigDir().resolve("sponge-client.json");
+        return FabricLoader.getInstance().getConfigDir().resolve("spiral-client.json");
     }
 
     /** @param includeWaypoints false for shared exports, so coordinates are never copied out. */
@@ -50,7 +50,7 @@ public final class Config {
         return GSON.toJson(data);
     }
 
-    /** @return false if the text is not a SPONGE config. */
+    /** @return false if the text is not a SPIRAL config. */
     public static boolean fromJson(String json) {
         try {
             Data data = GSON.fromJson(json, Data.class);
@@ -93,7 +93,7 @@ public final class Config {
 
     public static void save() {
         try {
-            Path temp = file().resolveSibling("sponge-client.json.tmp");
+            Path temp = file().resolveSibling("spiral-client.json.tmp");
             Files.writeString(temp, toJson(true));
             Files.move(temp, file(), StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
@@ -103,9 +103,12 @@ public final class Config {
 
     public static void load() {
         try {
+            // Carry over keybinds and waypoints saved under the old name.
+            Path old = file().resolveSibling("sponge-client.json");
+            if (!Files.exists(file()) && Files.exists(old)) Files.copy(old, file());
             if (Files.exists(file()) && !fromJson(Files.readString(file()))) {
                 // Keep the unreadable file instead of overwriting it on the next save.
-                Files.copy(file(), file().resolveSibling("sponge-client.json.bad"), StandardCopyOption.REPLACE_EXISTING);
+                Files.copy(file(), file().resolveSibling("spiral-client.json.bad"), StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException e) {
             SpongeClient.LOGGER.warn("Could not load config", e);

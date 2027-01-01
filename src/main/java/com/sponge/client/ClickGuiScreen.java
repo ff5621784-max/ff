@@ -42,7 +42,7 @@ public final class ClickGuiScreen extends Screen {
     private String status = "";
     private String tooltip = "";
 
-    public ClickGuiScreen() { super(Text.literal("SPONGE CLIENT")); }
+    public ClickGuiScreen() { super(Text.literal("SPIRAL CLIENT")); }
 
     @Override
     public boolean shouldPause() { return false; }
@@ -50,7 +50,12 @@ public final class ClickGuiScreen extends Screen {
     @Override
     public void removed() { Config.save(); }
 
-    // The default background (blur plus dim) is drawn before this, giving the frosted-glass look.
+    // Blur only, without the usual dark overlay, so the panels read as glass.
+    @Override
+    public void renderBackground(DrawContext context, int mx, int my, float delta) {
+        applyBlur(context);
+    }
+
     @Override
     public void render(DrawContext context, int mx, int my, float delta) {
         mouseX = mx;
@@ -74,7 +79,7 @@ public final class ClickGuiScreen extends Screen {
             panelTop -= (int) ((1 - t) * (1 - t) * 30);
         }
 
-        context.drawTextWithShadow(textRenderer, "SPONGE CLIENT", startX, 6, Theme.accent());
+        context.drawTextWithShadow(textRenderer, "SPIRAL CLIENT", startX, 6, Theme.accent());
         int x = startX;
         for (Category category : Category.values()) {
             drawPanel(context, category, x);
@@ -83,7 +88,7 @@ public final class ClickGuiScreen extends Screen {
 
         String footer = !status.isEmpty() ? status : !tooltip.isEmpty() ? tooltip
                 : "Left click: toggle. Right click: settings. Drag HUD boxes to move them.";
-        context.fill(0, height - 14, width, height, 0xC0000000);
+        context.fill(0, height - 14, width, height, 0x60000000);
         context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(footer, width - 8), 4, height - 11, 0xFFDDDDDD);
     }
 
@@ -95,8 +100,8 @@ public final class ClickGuiScreen extends Screen {
         SCROLL.put(category, scroll);
         int shown = Math.min(maxRows, rows.size() - scroll);
 
-        context.fill(x, panelTop, x + columnWidth, panelTop + ROW + shown * ROW + 2, Theme.panel());
-        context.fill(x, panelTop, x + columnWidth, panelTop + ROW, Theme.tint(110));
+        Theme.glass(context, x, panelTop, x + columnWidth, panelTop + ROW + shown * ROW + 2);
+        context.fill(x, panelTop, x + columnWidth, panelTop + ROW, Theme.tint(60));
         context.fill(x, panelTop + ROW - 1, x + columnWidth, panelTop + ROW, Theme.accent());
         context.drawTextWithShadow(textRenderer, category.title, x + 4, panelTop + 3, 0xFFFFFFFF);
         context.drawTextWithShadow(textRenderer, collapsed ? "+" : "-", x + columnWidth - 10, panelTop + 3, 0xFFFFFFFF);
@@ -121,7 +126,7 @@ public final class ClickGuiScreen extends Screen {
                 status = "Copied to clipboard (waypoints not included).";
             }));
             rows.add(button("Paste config", () -> status = Config.fromJson(client.keyboard.getClipboard())
-                    ? "Imported." : "Clipboard does not hold a SPONGE config."));
+                    ? "Imported." : "Clipboard does not hold a SPIRAL config."));
             rows.add(button("Reset all", () -> {
                 SpongeClient.MODULES.all().forEach(Module::reset);
                 Theme.ALL.forEach(Setting::reset);
@@ -160,7 +165,7 @@ public final class ClickGuiScreen extends Screen {
     private Row moduleRow(Module m) {
         return (context, x, y, w) -> {
             if (m.enabled()) {
-                context.fill(x, y, x + w, y + ROW, Theme.tint(70));
+                context.fill(x, y, x + w, y + ROW, Theme.tint(48));
                 context.fill(x, y, x + 2, y + ROW, Theme.accent());
             }
             Hit hit = hover(context, x, y, w, b -> {
@@ -175,7 +180,7 @@ public final class ClickGuiScreen extends Screen {
 
     private Row keyRow(Module m) {
         return (context, x, y, w) -> {
-            context.fill(x, y, x + w, y + ROW, 0x50000000);
+            context.fill(x, y, x + w, y + ROW, 0x28000000);
             hover(context, x, y, w, b -> binding = m);
             String key = m.keyCode() < 0 ? "none"
                     : InputUtil.Type.KEYSYM.createFromCode(m.keyCode()).getLocalizedText().getString();
@@ -185,7 +190,7 @@ public final class ClickGuiScreen extends Screen {
 
     private Row settingRow(Setting<?> s) {
         return (context, x, y, w) -> {
-            context.fill(x, y, x + w, y + ROW, 0x50000000);
+            context.fill(x, y, x + w, y + ROW, 0x28000000);
             boolean slider = s.type() == Setting.Type.INTEGER || s.type() == Setting.Type.DECIMAL;
             if (slider) {
                 context.fill(x + 4, y + ROW - 2, x + w - 4, y + ROW - 1, 0x60FFFFFF);

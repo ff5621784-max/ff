@@ -16,7 +16,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 public final class SpongeClient implements ClientModInitializer {
-    public static final String MOD_ID = "sponge";
+    public static final String MOD_ID = "spiral";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
     public static final ModuleManager MODULES = new ModuleManager();
 
@@ -43,7 +43,7 @@ public final class SpongeClient implements ClientModInitializer {
                 if (m instanceof Overlay overlay) overlay.overlay(client, context);
             }
         });
-        LOGGER.info("SPONGE CLIENT ready. Press Right Shift in a world to open the menu.");
+        LOGGER.info("SPIRAL CLIENT ready. Press Right Shift in a world to open the menu.");
     }
 
     private void tick(MinecraftClient client) {
@@ -71,7 +71,7 @@ public final class SpongeClient implements ClientModInitializer {
         if (!inWorld) return;
         if (!greeted) {
             greeted = true;
-            client.player.sendMessage(Text.literal("SPONGE CLIENT loaded. Press Right Shift for the menu, hold C to zoom."), false);
+            client.player.sendMessage(Text.literal("SPIRAL CLIENT loaded. Press Right Shift for the menu, hold C to zoom."), false);
         }
         for (Module m : MODULES.all()) {
             if (!m.enabled()) continue;

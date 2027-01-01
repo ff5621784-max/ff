@@ -1,18 +1,18 @@
-# SPONGE CLIENT (Fabric, Minecraft 1.21.11)
+# Spiral Client (Fabric, Minecraft 1.21.11)
 
 Menu, HUD and visual quality-of-life client. Not yet tested in game.
 
 ## Build the jar
 **With GitHub (nothing to install):** create a repository, upload the contents of this folder
 (including the hidden `.github` folder), open the Actions tab, wait for `build`, then download
-the `sponge-client` artifact.
+the `spiral-client` artifact.
 
 **On your computer:** install JDK 25 and Gradle 9.9.4, then run `gradle build` in this folder.
 
 ## Install
 1. Install Fabric Loader for 1.21.11.
 2. Put Fabric API (1.21.11) in your `mods` folder.
-3. Put `sponge-client-0.3.0.jar` (not the `-sources` one) in `mods`.
+3. Put `spiral-client-0.4.0.jar` (not the `-sources` one) in `mods`.
 
 ## Controls
 - Right Shift: open the menu (in a world).

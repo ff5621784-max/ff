@@ -1,8 +1,9 @@
 {
   "schemaVersion": 1,
-  "id": "sponge",
+  "id": "spiral",
   "version": "${version}",
-  "name": "SPONGE CLIENT",
+  "name": "Spiral Client",
+  "icon": "assets/spiral/icon.png",
   "description": "Menu, HUD and visual quality-of-life client for Minecraft 1.21.11.",
   "environment": "client",
   "entrypoints": {

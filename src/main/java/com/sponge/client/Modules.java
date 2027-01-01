@@ -25,7 +25,7 @@ public final class Modules {
     public static void register(ModuleManager m) {
         // HUD
         m.register(new HudModule("Watermark", "Client name in the corner.", true, 0, 0,
-                c -> List.of("SPONGE CLIENT")));
+                c -> List.of("SPIRAL CLIENT")));
         m.register(new HudModule("Module List", "Lists your enabled non-HUD modules.", true, 1, 0,
                 c -> SpongeClient.MODULES.all().stream()
                         .filter(x -> x.enabled() && x.category() != Category.HUD)
