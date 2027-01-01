@@ -12,7 +12,7 @@ the `spiral-client` artifact.
 ## Install
 1. Install Fabric Loader for 1.21.11.
 2. Put Fabric API (1.21.11) in your `mods` folder.
-3. Put `spiral-client-0.4.0.jar` (not the `-sources` one) in `mods`.
+3. Put `spiral-client-0.4.1.jar` (not the `-sources` one) in `mods`.
 
 ## Controls
 - Right Shift: open the menu (in a world).
