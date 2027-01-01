@@ -60,6 +60,43 @@ public final class Modules {
             return List.of("Totems " + count);
         }));
         m.register(new Waypoints());
+        m.register(new Speed());
+        m.register(new HudModule("Potion Effects", "Your active effects and time left.", true, 1, 0.6, c -> {
+            List<String> text = new ArrayList<>();
+            for (StatusEffectInstance e : c.player.getStatusEffects()) {
+                if (!e.shouldShowIcon()) continue; // skips the hidden Fullbright effect
+                int seconds = e.getDuration() / 20;
+                String time = e.isInfinite() ? "-" : String.format("%d:%02d", seconds / 60, seconds % 60);
+                String level = e.getAmplifier() > 0 ? " " + (e.getAmplifier() + 1) : "";
+                text.add(e.getEffectType().value().getName().getString() + level + "  " + time);
+            }
+            return text;
+        }));
+        m.register(new HudModule("Durability Warning", "Warns when armor or your held item is nearly broken.", true, 0.5, 0.3, c -> {
+            List<String> text = new ArrayList<>();
+            List<ItemStack> worn = new ArrayList<>();
+            worn.add(c.player.getMainHandStack());
+            for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                worn.add(c.player.getEquippedStack(slot));
+            }
+            for (ItemStack stack : worn) {
+                if (stack.isEmpty() || !stack.isDamageable()) continue;
+                int remaining = stack.getMaxDamage() - stack.getDamage();
+                if (remaining * 10 < stack.getMaxDamage()) text.add("Low: " + stack.getName().getString() + " (" + remaining + ")");
+            }
+            return text;
+        }));
+        long started = System.currentTimeMillis();
+        m.register(new HudModule("Session Time", "How long the game has been open.", false, 0, 0.52, c -> {
+            long minutes = (System.currentTimeMillis() - started) / 60000;
+            return List.of("Played " + minutes / 60 + "h " + minutes % 60 + "m");
+        }));
+        m.register(new HudModule("Day Counter", "The current in-game day.", false, 0, 0.59,
+                c -> List.of("Day " + (c.world.getTimeOfDay() / 24000 + 1))));
+        m.register(new HudModule("Memory", "Java memory in use.", false, 0, 0.66, c -> {
+            Runtime r = Runtime.getRuntime();
+            return List.of("RAM " + (r.totalMemory() - r.freeMemory()) / 1048576 + " / " + r.maxMemory() / 1048576 + " MB");
+        }));
 
         // Visuals
         m.register(new Fullbright());
@@ -70,6 +107,7 @@ public final class Modules {
 
         // Movement
         m.register(new Sprint());
+        m.register(new Zoom());
     }
 
     private static ParticleEffect dust(Setting<String> colour) {
@@ -78,6 +116,43 @@ public final class Modules {
 
     private static Setting<String> colourSetting() {
         return Setting.choice("Colour", "Yellow", "Yellow", "Orange", "Red", "Pink", "Purple", "Blue", "Cyan", "Green", "White");
+    }
+
+    private static final class Speed extends HudModule {
+        private double lastX, lastZ, speed;
+
+        Speed() { super("Speed Meter", "Horizontal speed in blocks per second.", false, 0, 0.73, c -> List.of()); }
+
+        @Override public void tick(MinecraftClient c) {
+            speed = Math.hypot(c.player.getX() - lastX, c.player.getZ() - lastZ) * 20;
+            lastX = c.player.getX();
+            lastZ = c.player.getZ();
+        }
+
+        @Override public void render(MinecraftClient c, DrawContext context) {
+            draw(c, context, List.of(String.format("%.1f b/s", speed)));
+        }
+    }
+
+    public static final class Zoom extends Module {
+        public static final int HOLD_KEY = 67; // C
+        private final Setting<Integer> fov = add(Setting.integer("Zoom FOV", 30, 30, 60));
+        private Integer normalFov;
+
+        Zoom() { super("Zoom", Category.VISUALS, "Hold C to zoom in.", true); }
+
+        /** Applies or undoes the zoom; safe to call every tick. */
+        public void hold(MinecraftClient c, boolean held) {
+            if (held && enabled()) {
+                if (normalFov == null) normalFov = c.options.getFov().getValue();
+                c.options.getFov().setValue(Math.min(fov.value(), normalFov));
+            } else if (normalFov != null) {
+                c.options.getFov().setValue(normalFov);
+                normalFov = null;
+            }
+        }
+
+        @Override protected void onDisable(MinecraftClient c) { hold(c, false); }
     }
 
     private static final class Sprint extends Module {

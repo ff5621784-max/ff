@@ -119,10 +119,19 @@ public final class ClickGuiScreen extends Screen {
         int y = y1;
         for (int i = listScroll; i < modules.size() && y + ROW <= y2; i++, y += ROW) {
             Module m = modules.get(i);
-            button(context, x1, y, x2, m.name(), m.enabled(), b -> {
+            button(context, x1, y, x2 - 20, m.name(), m == selected, b -> {
                 if (b == 0) m.setEnabled(!m.enabled());
                 select(m);
             });
+            // On/off switch
+            int sx = x2 - 18;
+            context.fill(sx, y + 4, sx + 16, y + 12, m.enabled() ? Theme.accent() : 0xFF555555);
+            int knob = m.enabled() ? sx + 9 : sx + 1;
+            context.fill(knob, y + 5, knob + 6, y + 11, 0xFF111111);
+            hits.add(new Hit(sx, y, x2, y + ROW, b -> {
+                m.setEnabled(!m.enabled());
+                select(m);
+            }));
         }
     }
 
@@ -270,6 +279,7 @@ public final class ClickGuiScreen extends Screen {
             boolean clear = key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_DELETE;
             if (key == GLFW.GLFW_KEY_RIGHT_SHIFT) status = "Right Shift is reserved for the menu.";
             else if (key == Modules.Waypoints.ADD_KEY) status = "J is reserved for waypoints.";
+            else if (key == Modules.Zoom.HOLD_KEY) status = "C is reserved for zoom.";
             else selected.setKeyCode(clear ? -1 : key);
             binding = false;
             return true;

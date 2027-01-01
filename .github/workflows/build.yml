@@ -24,8 +24,9 @@ jobs:
           path: build/libs/
       - name: save jar to the jar branch
         run: |
+          VERSION=$(grep ^mod_version= gradle.properties | cut -d= -f2)
           mkdir /tmp/out
-          cp build/libs/sponge-client-0.1.0.jar /tmp/out/
+          cp build/libs/sponge-client-${VERSION}.jar /tmp/out/
           cd /tmp/out
           git init -q -b jar
           git add .

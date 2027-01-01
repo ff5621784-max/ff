@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
@@ -20,13 +21,17 @@ public final class SpongeClient implements ClientModInitializer {
     public static final ModuleManager MODULES = new ModuleManager();
 
     private final Set<Integer> held = new HashSet<>();
+    private boolean greeted;
 
     @Override
     public void onInitializeClient() {
         Modules.register(MODULES);
         // Loaded once the client exists, because enabling a module touches it.
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> Config.load());
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> Config.save());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            holdZoom(client, false);
+            Config.save();
+        });
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         HudElementRegistry.addLast(Identifier.of(MOD_ID, "hud"), (context, tickCounter) -> {
             MinecraftClient client = MinecraftClient.getInstance();
@@ -58,7 +63,13 @@ public final class SpongeClient implements ClientModInitializer {
         }
         held.removeIf(key -> !InputUtil.isKeyPressed(client.getWindow(), key));
 
+        holdZoom(client, free && InputUtil.isKeyPressed(client.getWindow(), Modules.Zoom.HOLD_KEY));
+
         if (!inWorld) return;
+        if (!greeted) {
+            greeted = true;
+            client.player.sendMessage(Text.literal("SPONGE CLIENT loaded. Press Right Shift for the menu, hold C to zoom."), false);
+        }
         for (Module m : MODULES.all()) {
             if (!m.enabled()) continue;
             if (addWaypoint && m instanceof Modules.Waypoints w) {
@@ -66,6 +77,12 @@ public final class SpongeClient implements ClientModInitializer {
                 Config.save();
             }
             m.tick(client);
+        }
+    }
+
+    private static void holdZoom(MinecraftClient client, boolean held) {
+        for (Module m : MODULES.all()) {
+            if (m instanceof Modules.Zoom zoom) zoom.hold(client, held);
         }
     }
 

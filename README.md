@@ -1,6 +1,6 @@
 # SPONGE CLIENT (Fabric, Minecraft 1.21.11)
 
-Menu, HUD and visual quality-of-life client. Not yet compiled or tested in game.
+Menu, HUD and visual quality-of-life client. Not yet tested in game.
 
 ## Build the jar
 **With GitHub (nothing to install):** create a repository, upload the contents of this folder
@@ -12,17 +12,18 @@ the `sponge-client` artifact.
 ## Install
 1. Install Fabric Loader for 1.21.11.
 2. Put Fabric API (1.21.11) in your `mods` folder.
-3. Put `sponge-client-0.1.0.jar` (not the `-sources` one) in `mods`.
+3. Put `sponge-client-0.2.0.jar` (not the `-sources` one) in `mods`.
 
 ## Controls
 - Right Shift: open the menu (in a world).
 - Left click a module: toggle. Right click: settings and keybind.
 - Drag HUD boxes while the menu is open.
 - J: add a waypoint (with Waypoints enabled).
+- Hold C: zoom.
 
 ## Modules
-- HUD: Watermark, Module List, Coordinates, FPS, Ping, Clock, CPS, Keystrokes, Armor, Totem Counter, Waypoints
-- Visuals: Fullbright, Trails, Jump Circles, FireFly, Atmospheric Particles
+- HUD: Watermark, Module List, Coordinates, FPS, Ping, Clock, CPS, Keystrokes, Armor, Totem Counter, Waypoints, Speed Meter, Potion Effects, Durability Warning, Session Time, Day Counter, Memory
+- Visuals: Fullbright, Trails, Jump Circles, FireFly, Atmospheric Particles, Zoom
 - Movement: Sprint
 
 Server rules differ. Check them before using Fullbright or any HUD mod.
