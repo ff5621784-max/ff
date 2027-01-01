@@ -1,5 +1,10 @@
 name: build
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -17,3 +22,12 @@ jobs:
         with:
           name: sponge-client
           path: build/libs/
+      - name: save jar to the jar branch
+        run: |
+          mkdir /tmp/out
+          cp build/libs/sponge-client-0.1.0.jar /tmp/out/
+          cd /tmp/out
+          git init -q -b jar
+          git add .
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Built jar from ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" jar
