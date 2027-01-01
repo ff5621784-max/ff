@@ -122,7 +122,17 @@ public final class Modules {
             return health <= 8 ? List.of(String.format("LOW HEALTH %.1f hearts", health / 2)) : List.of();
         }));
 
+        m.register(new Combo());
+        m.register(new HudModule("Direction", "Compass heading and degrees.", false, 0.5, 0, c -> {
+            String[] names = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
+            float yaw = (c.player.getYaw() % 360 + 360) % 360;
+            return List.of(names[Math.round(yaw / 45) % 8] + "  " + Math.round(yaw) % 360);
+        }));
+        m.register(new HudModule("Server Address", "The server you are on.", false, 0, 0.8, c ->
+                List.of(c.getCurrentServerEntry() == null ? "Singleplayer" : c.getCurrentServerEntry().address)));
+
         // Visuals
+        m.register(new NoHurtShake());
         m.register(new Fullbright());
         m.register(new Trails());
         m.register(new JumpCircles());
@@ -134,6 +144,7 @@ public final class Modules {
 
         // Movement
         m.register(new AutoWalk());
+        m.register(new ToggleSneak());
         m.register(new Sprint());
         m.register(new Zoom());
     }
@@ -153,6 +164,57 @@ public final class Modules {
 
     private static Setting<String> colourSetting() {
         return Setting.choice("Colour", "Yellow", "Yellow", "Orange", "Red", "Pink", "Purple", "Blue", "Cyan", "Green", "White");
+    }
+
+    /** Reach and combo readout, fed by your own attacks. It only observes them. */
+    public static final class Combo extends HudModule {
+        private int combo;
+        private double reach;
+        private long lastHit;
+
+        Combo() { super("Combo and Reach", Category.PVP, "Your hit streak and the distance of your last hit.", false, 0.5, 0.56, c -> List.of()); }
+
+        public void attacked(double distance) {
+            combo++;
+            reach = distance;
+            lastHit = System.currentTimeMillis();
+        }
+
+        @Override public void tick(MinecraftClient c) {
+            if (c.player.hurtTime > 0 || System.currentTimeMillis() - lastHit > 3000) combo = 0;
+        }
+
+        @Override public void render(MinecraftClient c, DrawContext context) {
+            draw(c, context, List.of("Combo " + combo, String.format("Reach %.2f", reach)));
+        }
+    }
+
+    private static final class NoHurtShake extends Module {
+        private Double previous;
+
+        NoHurtShake() { super("No Hurt Shake", Category.VISUALS, "Turns off the camera tilt when you take damage."); }
+
+        @Override public void tick(MinecraftClient c) {
+            if (previous == null) previous = c.options.getDamageTiltStrength().getValue();
+            c.options.getDamageTiltStrength().setValue(0.0);
+        }
+
+        @Override protected void onDisable(MinecraftClient c) {
+            if (previous != null) c.options.getDamageTiltStrength().setValue(previous > 0 ? previous : 1.0);
+            previous = null;
+        }
+    }
+
+    private static final class ToggleSneak extends Module {
+        ToggleSneak() { super("Toggle Sneak", Category.MOVEMENT, "Keeps you sneaking. Set Sneak to 'Hold' in Controls."); }
+
+        @Override public void tick(MinecraftClient c) {
+            if (!c.options.getSneakToggled().getValue()) c.options.sneakKey.setPressed(true);
+        }
+
+        @Override protected void onDisable(MinecraftClient c) {
+            if (!c.options.getSneakToggled().getValue()) c.options.sneakKey.setPressed(false);
+        }
     }
 
     private static final class Crosshair extends Module implements Overlay {

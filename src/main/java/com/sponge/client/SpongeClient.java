@@ -4,6 +4,9 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.ActionResult;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
@@ -33,6 +36,15 @@ public final class SpongeClient implements ClientModInitializer {
             Config.save();
         });
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+            if (world.isClient() && entity instanceof LivingEntity) {
+                double distance = Math.sqrt(entity.getBoundingBox().squaredMagnitude(player.getEyePos()));
+                for (Module m : MODULES.all()) {
+                    if (m instanceof Modules.Combo combo && m.enabled()) combo.attacked(distance);
+                }
+            }
+            return ActionResult.PASS;
+        });
         HudElementRegistry.addLast(Identifier.of(MOD_ID, "hud"), (context, tickCounter) -> {
             MinecraftClient client = MinecraftClient.getInstance();
             if (!Theme.SHOW_HUD.value() || client.options.hudHidden || client.player == null
