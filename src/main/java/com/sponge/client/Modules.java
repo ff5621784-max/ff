@@ -1,0 +1,277 @@
+package com.sponge.client;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.particle.DustParticleEffect;
+import net.minecraft.particle.ParticleEffect;
+import net.minecraft.particle.ParticleTypes;
+
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+
+public final class Modules {
+    private Modules() {}
+
+    public static void register(ModuleManager m) {
+        // HUD
+        m.register(new HudModule("Watermark", "Client name in the corner.", true, 0, 0,
+                c -> List.of("SPONGE CLIENT")));
+        m.register(new HudModule("Module List", "Lists your enabled non-HUD modules.", true, 1, 0,
+                c -> SpongeClient.MODULES.all().stream()
+                        .filter(x -> x.enabled() && x.category() != Category.HUD)
+                        .map(Module::name)
+                        .sorted(Comparator.comparingInt(String::length).reversed())
+                        .toList()));
+        m.register(new HudModule("Coordinates", "Position, facing and dimension.", true, 0, 0.12, c -> {
+            String[] facing = {"South (+Z)", "West (-X)", "North (-Z)", "East (+X)"};
+            int quarter = Math.floorMod(Math.round(c.player.getYaw() / 90f), 4);
+            return List.of(
+                    String.format("XYZ %.1f %.1f %.1f", c.player.getX(), c.player.getY(), c.player.getZ()),
+                    facing[quarter] + "  " + c.world.getRegistryKey().getValue().getPath());
+        }));
+        m.register(new HudModule("FPS", "Frames per second.", true, 0, 0.24,
+                c -> List.of(c.getCurrentFps() + " FPS")));
+        m.register(new HudModule("Ping", "Latency reported by the server.", false, 0, 0.31, c -> {
+            PlayerListEntry entry = c.getNetworkHandler() == null ? null
+                    : c.getNetworkHandler().getPlayerListEntry(c.player.getUuid());
+            return List.of(entry == null ? "Ping -" : "Ping " + entry.getLatency() + " ms");
+        }));
+        m.register(new HudModule("Clock", "Your real-world time.", false, 0, 0.38,
+                c -> List.of(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")))));
+        m.register(new Cps());
+        m.register(new Keystrokes());
+        m.register(new Armor());
+        m.register(new HudModule("Totem Counter", "Totems of undying you are carrying.", false, 0.5, 0.75, c -> {
+            int count = 0;
+            for (int i = 0; i < c.player.getInventory().size(); i++) {
+                ItemStack stack = c.player.getInventory().getStack(i);
+                if (stack.isOf(Items.TOTEM_OF_UNDYING)) count += stack.getCount();
+            }
+            return List.of("Totems " + count);
+        }));
+        m.register(new Waypoints());
+
+        // Visuals
+        m.register(new Fullbright());
+        m.register(new Trails());
+        m.register(new JumpCircles());
+        m.register(new Ambient("FireFly", "Glowing motes drifting around you.", ParticleTypes.END_ROD));
+        m.register(new Ambient("Atmospheric Particles", "Soft particles in the air around you.", ParticleTypes.HAPPY_VILLAGER));
+
+        // Movement
+        m.register(new Sprint());
+    }
+
+    private static ParticleEffect dust(Setting<String> colour) {
+        return new DustParticleEffect(Theme.rgb(colour.value()), 1.0f);
+    }
+
+    private static Setting<String> colourSetting() {
+        return Setting.choice("Colour", "Yellow", "Yellow", "Orange", "Red", "Pink", "Purple", "Blue", "Cyan", "Green", "White");
+    }
+
+    private static final class Sprint extends Module {
+        Sprint() { super("Sprint", Category.MOVEMENT, "Holds the sprint key. Set Sprint to 'Hold' in Controls."); }
+
+        @Override public void tick(MinecraftClient c) {
+            // In toggle mode, pressing repeatedly would flip sprint on and off.
+            if (!c.options.getSprintToggled().getValue()) c.options.sprintKey.setPressed(true);
+        }
+
+        @Override protected void onDisable(MinecraftClient c) {
+            if (!c.options.getSprintToggled().getValue()) c.options.sprintKey.setPressed(false);
+        }
+    }
+
+    private static final class Fullbright extends Module {
+        private boolean applied;
+
+        Fullbright() { super("Fullbright", Category.VISUALS, "Client-side night vision. Check your server allows it."); }
+
+        private static boolean ours(StatusEffectInstance e) {
+            return !e.shouldShowParticles() && !e.shouldShowIcon();
+        }
+
+        @Override public void tick(MinecraftClient c) {
+            StatusEffectInstance current = c.player.getStatusEffect(StatusEffects.NIGHT_VISION);
+            if (current == null || (ours(current) && current.getDuration() < 300)) {
+                c.player.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 600, 0, false, false, false));
+                applied = true;
+            }
+        }
+
+        @Override protected void onDisable(MinecraftClient c) {
+            if (applied && c.player != null) {
+                StatusEffectInstance current = c.player.getStatusEffect(StatusEffects.NIGHT_VISION);
+                if (current != null && ours(current)) c.player.removeStatusEffect(StatusEffects.NIGHT_VISION);
+            }
+            applied = false;
+        }
+    }
+
+    private static final class Trails extends Module {
+        private final Setting<String> colour = add(colourSetting());
+        private double lastX, lastZ;
+
+        Trails() { super("Trails", Category.VISUALS, "Coloured trail behind you while moving."); }
+
+        @Override public void tick(MinecraftClient c) {
+            double x = c.player.getX(), z = c.player.getZ();
+            if (Math.abs(x - lastX) + Math.abs(z - lastZ) > 0.05) {
+                c.world.addParticleClient(dust(colour), x, c.player.getY() + 0.1, z, 0, 0, 0);
+            }
+            lastX = x;
+            lastZ = z;
+        }
+    }
+
+    private static final class JumpCircles extends Module {
+        private final Setting<String> colour = add(colourSetting());
+        private final Setting<Double> radius = add(Setting.decimal("Radius", 0.8, 0.3, 2.0));
+        private boolean wasOnGround = true;
+
+        JumpCircles() { super("Jump Circles", Category.VISUALS, "A ring where you jump."); }
+
+        @Override public void tick(MinecraftClient c) {
+            boolean onGround = c.player.isOnGround();
+            if (wasOnGround && !onGround && c.player.getVelocity().y > 0.2) {
+                for (int i = 0; i < 32; i++) {
+                    double a = Math.PI * 2 * i / 32;
+                    c.world.addParticleClient(dust(colour), c.player.getX() + Math.cos(a) * radius.value(),
+                            c.player.getY() + 0.05, c.player.getZ() + Math.sin(a) * radius.value(), 0, 0, 0);
+                }
+            }
+            wasOnGround = onGround;
+        }
+    }
+
+    private static final class Ambient extends Module {
+        private final Setting<Integer> amount = add(Setting.integer("Amount", 2, 1, 10));
+        private final ParticleEffect particle;
+
+        Ambient(String name, String description, ParticleEffect particle) {
+            super(name, Category.VISUALS, description);
+            this.particle = particle;
+        }
+
+        @Override public void tick(MinecraftClient c) {
+            ThreadLocalRandom r = ThreadLocalRandom.current();
+            for (int i = 0; i < amount.value(); i++) {
+                c.world.addParticleClient(particle,
+                        c.player.getX() + r.nextDouble(-8, 8),
+                        c.player.getY() + r.nextDouble(0, 5),
+                        c.player.getZ() + r.nextDouble(-8, 8), 0, 0.005, 0);
+            }
+        }
+    }
+
+    private static final class Cps extends HudModule {
+        private final long[] clicks = new long[64];
+        private int next;
+        private boolean down;
+
+        Cps() {
+            super("CPS", "Your attack clicks per second.", false, 0, 0.45, c -> List.of());
+        }
+
+        @Override public void tick(MinecraftClient c) {
+            boolean now = c.options.attackKey.isPressed();
+            if (now && !down) clicks[next++ % clicks.length] = System.currentTimeMillis();
+            down = now;
+        }
+
+        @Override public void render(MinecraftClient c, DrawContext context) {
+            long since = System.currentTimeMillis() - 1000;
+            int count = 0;
+            for (long t : clicks) if (t > since) count++;
+            draw(c, context, List.of(count + " CPS"));
+        }
+    }
+
+    private static final class Keystrokes extends HudModule {
+        Keystrokes() {
+            super("Keystrokes", "Shows your movement keys and mouse buttons.", false, 0, 0.6, c -> {
+                String w = c.options.forwardKey.isPressed() ? "[W]" : " W ";
+                String a = c.options.leftKey.isPressed() ? "[A]" : " A ";
+                String s = c.options.backKey.isPressed() ? "[S]" : " S ";
+                String d = c.options.rightKey.isPressed() ? "[D]" : " D ";
+                String jump = c.options.jumpKey.isPressed() ? "[SPACE]" : " SPACE ";
+                String lmb = c.options.attackKey.isPressed() ? "[LMB]" : " LMB ";
+                String rmb = c.options.useKey.isPressed() ? "[RMB]" : " RMB ";
+                return List.of("    " + w, a + s + d, jump, lmb + rmb);
+            });
+        }
+    }
+
+    private static final class Armor extends HudModule {
+        Armor() { super("Armor", "Worn armor and its remaining durability.", false, 1, 0.8, c -> List.of()); }
+
+        @Override public void render(MinecraftClient c, DrawContext context) {
+            List<ItemStack> items = new ArrayList<>();
+            List<String> text = new ArrayList<>();
+            for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                ItemStack stack = c.player.getEquippedStack(slot);
+                if (stack.isEmpty()) continue;
+                items.add(stack);
+                // Leading spaces leave room for the item icon.
+                text.add("      " + (stack.isDamageable() ? String.valueOf(stack.getMaxDamage() - stack.getDamage()) : "-"));
+            }
+            if (items.isEmpty()) return;
+            draw(c, context, text, 18);
+            int left = left(context.getScaledWindowWidth());
+            int top = top(context.getScaledWindowHeight());
+            for (int i = 0; i < items.size(); i++) context.drawItem(items.get(i), left + 4, top + 2 + i * 18);
+        }
+    }
+
+    public static final class Waypoints extends HudModule {
+        public static final int ADD_KEY = 74; // J
+        public record Point(String world, String dimension, double x, double y, double z) {}
+        public final List<Point> points = new ArrayList<>();
+        private final Setting<Boolean> clearHere = add(Setting.bool("Clear this world", false));
+
+        Waypoints() { super("Waypoints", "Press J to mark where you stand. Shows distance.", false, 1, 0.4, c -> List.of()); }
+
+        private static String world(MinecraftClient c) {
+            if (c.isInSingleplayer() && c.getServer() != null) return "sp:" + c.getServer().getSaveProperties().getLevelName();
+            return c.getCurrentServerEntry() == null ? "server" : c.getCurrentServerEntry().address;
+        }
+
+        public void addHere(MinecraftClient c) {
+            points.add(new Point(world(c), c.world.getRegistryKey().getValue().toString(),
+                    c.player.getX(), c.player.getY(), c.player.getZ()));
+        }
+
+        @Override public void tick(MinecraftClient c) {
+            if (clearHere.value()) {
+                points.removeIf(p -> p.world().equals(world(c)));
+                clearHere.reset();
+            }
+        }
+
+        @Override public void render(MinecraftClient c, DrawContext context) {
+            List<String> text = new ArrayList<>();
+            String dimension = c.world.getRegistryKey().getValue().toString();
+            int n = 0;
+            for (Point p : points) {
+                if (!p.world().equals(world(c)) || !p.dimension().equals(dimension)) continue;
+                double dx = p.x() - c.player.getX(), dy = p.y() - c.player.getY(), dz = p.z() - c.player.getZ();
+                text.add(String.format("#%d  %d %d %d  (%.0fm)", ++n, (int) p.x(), (int) p.y(), (int) p.z(),
+                        Math.sqrt(dx * dx + dy * dy + dz * dz)));
+                if (n == 8) break;
+            }
+            if (text.isEmpty()) text.add("No waypoints (press J)");
+            draw(c, context, text);
+        }
+    }
+}

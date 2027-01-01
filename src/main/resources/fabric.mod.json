@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "sponge",
+  "version": "${version}",
+  "name": "SPONGE CLIENT",
+  "description": "Menu, HUD and visual quality-of-life client for Minecraft 1.21.11.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.sponge.client.SpongeClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
