@@ -12,7 +12,7 @@ the `sponge-client` artifact.
 ## Install
 1. Install Fabric Loader for 1.21.11.
 2. Put Fabric API (1.21.11) in your `mods` folder.
-3. Put `sponge-client-0.2.0.jar` (not the `-sources` one) in `mods`.
+3. Put `sponge-client-0.3.0.jar` (not the `-sources` one) in `mods`.
 
 ## Controls
 - Right Shift: open the menu (in a world).
@@ -23,8 +23,8 @@ the `sponge-client` artifact.
 
 ## Modules
 - HUD: Watermark, Module List, Coordinates, FPS, Ping, Clock, CPS, Keystrokes, Armor, Totem Counter, Waypoints, Speed Meter, Potion Effects, Durability Warning, Session Time, Day Counter, Memory
-- Visuals: Fullbright, Trails, Jump Circles, FireFly, Atmospheric Particles, Zoom
-- Movement: Sprint
+- Visuals: Fullbright, Trails, Jump Circles, FireFly, Atmospheric Particles, Zoom, Custom Crosshair, Clear Weather
+- Movement: Sprint, Auto Walk
 
 Server rules differ. Check them before using Fullbright or any HUD mod.
 

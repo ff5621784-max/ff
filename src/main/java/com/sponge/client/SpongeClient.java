@@ -38,7 +38,9 @@ public final class SpongeClient implements ClientModInitializer {
             if (!Theme.SHOW_HUD.value() || client.options.hudHidden || client.player == null
                     || client.currentScreen instanceof ClickGuiScreen) return;
             for (Module m : MODULES.all()) {
-                if (m instanceof HudModule hud && m.enabled()) hud.render(client, context);
+                if (!m.enabled()) continue;
+                if (m instanceof HudModule hud) hud.render(client, context);
+                if (m instanceof Overlay overlay) overlay.overlay(client, context);
             }
         });
         LOGGER.info("SPONGE CLIENT ready. Press Right Shift in a world to open the menu.");
@@ -58,6 +60,7 @@ public final class SpongeClient implements ClientModInitializer {
         for (Module m : MODULES.all()) {
             if (m.keyCode() >= 0 && pressed(client, m.keyCode()) && free) {
                 m.setEnabled(!m.enabled());
+                client.player.sendMessage(Text.literal(m.name() + (m.enabled() ? " enabled" : " disabled")), true);
                 Config.save();
             }
         }

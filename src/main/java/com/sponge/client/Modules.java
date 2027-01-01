@@ -105,7 +105,11 @@ public final class Modules {
         m.register(new Ambient("FireFly", "Glowing motes drifting around you.", ParticleTypes.END_ROD));
         m.register(new Ambient("Atmospheric Particles", "Soft particles in the air around you.", ParticleTypes.HAPPY_VILLAGER));
 
+        m.register(new Crosshair());
+        m.register(new ClearWeather());
+
         // Movement
+        m.register(new AutoWalk());
         m.register(new Sprint());
         m.register(new Zoom());
     }
@@ -116,6 +120,41 @@ public final class Modules {
 
     private static Setting<String> colourSetting() {
         return Setting.choice("Colour", "Yellow", "Yellow", "Orange", "Red", "Pink", "Purple", "Blue", "Cyan", "Green", "White");
+    }
+
+    private static final class Crosshair extends Module implements Overlay {
+        private final Setting<String> colour = add(colourSetting());
+        private final Setting<Integer> size = add(Setting.integer("Size", 4, 1, 12));
+        private final Setting<Integer> gap = add(Setting.integer("Gap", 2, 0, 10));
+
+        Crosshair() { super("Custom Crosshair", Category.VISUALS, "Coloured crosshair drawn over the normal one."); }
+
+        @Override public void overlay(MinecraftClient c, DrawContext context) {
+            if (!c.options.getPerspective().isFirstPerson()) return;
+            int x = context.getScaledWindowWidth() / 2, y = context.getScaledWindowHeight() / 2;
+            int color = 0xFF000000 | Theme.rgb(colour.value());
+            int s = size.value(), g = gap.value();
+            context.fill(x - g - s, y, x - g, y + 1, color);
+            context.fill(x + g + 1, y, x + g + 1 + s, y + 1, color);
+            context.fill(x, y - g - s, x + 1, y - g, color);
+            context.fill(x, y + g + 1, x + 1, y + g + 1 + s, color);
+        }
+    }
+
+    private static final class ClearWeather extends Module {
+        ClearWeather() { super("Clear Weather", Category.VISUALS, "Hides rain and thunder on your screen only."); }
+
+        @Override public void tick(MinecraftClient c) {
+            c.world.setRainGradient(0);
+            c.world.setThunderGradient(0);
+        }
+    }
+
+    private static final class AutoWalk extends Module {
+        AutoWalk() { super("Auto Walk", Category.MOVEMENT, "Holds forward. Check your server allows it."); }
+
+        @Override public void tick(MinecraftClient c) { c.options.forwardKey.setPressed(true); }
+        @Override protected void onDisable(MinecraftClient c) { c.options.forwardKey.setPressed(false); }
     }
 
     private static final class Speed extends HudModule {
